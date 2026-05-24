@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "baseUrl": "src",
+    "paths": {
+      "App": ["App.jsx"],
+      "assets/*": ["assets/*"],
+      "components/*": ["components/*"],
+      "context/*": ["context/*"],
+      "examples/*": ["examples/*"],
+      "layouts/*": ["layouts/*"],
+      "services/*": ["services/*"],
+      "api/*": ["api/*"],
+      "mappers/*": ["mappers/*"],
+      "config/*": ["config/*"],
+      "hooks/*": ["hooks/*"],
+      "utils/*": ["utils/*"],
+      "routes": ["routes.js"]
+    }
+  }
+}

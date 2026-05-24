@@ -1,0 +1,54 @@
+---
+description: Integración app_inventory ↔ api_core (URL base, auth, endpoints)
+globs: "**/*.{ts,tsx,js,jsx}"
+alwaysApply: true
+---
+
+# `api_core` — reglas de integración
+
+## Backend oficial
+
+- Ruta de backend oficial para este frontend: `E:/repo/Finanzas`.
+- Todo endpoint nuevo o modificado debe tomarse desde ese repositorio como contrato vigente.
+
+**Base URL (dev):** `http://localhost:5062/` · **Swagger:** `http://localhost:5062/swagger`
+
+## Auth y CORS
+
+- Filtro global `RequireAuthenticatedUser`; solo entran sin JWT las rutas con `[AllowAnonymous]`.
+- JWT: `Authorization: Bearer <token>`. Login: `POST /api/login/login`; refresh: `POST /api/login/refresh`.
+- CORS: el API usa `Cors:Clients:app_inventory:AllowedOrigins` — el origen del front (p. ej. Vite) debe coincidir.
+
+## Anónimas (`AllowAnonymous`)
+
+- **Carga:** `POST /api/data-load/ruta`, `/run`, `/reprocess`; **MB52 periodo contable:** `GET /api/data-load/mb52/loads` (sin params: todas las tuplas distintas existentes en `StockMb52` + carga MB52: id, archivo, `periodoContable`); `GET|PUT|DELETE /api/data-load/mb52/loads/{cleanFileLoadId}/periodo-contable` (detalle/actualizar por carga; valida TX MB52).
+- **Consulta carga:** `GET /api/cargas`, `/api/cargas/clean-file-loads/{id}`, `/api/cargas/{tableKey}?page&pageSize&cleanFileLoadId`.
+- **Transaccional:** `GET /api/transactional-data`, `/api/transactional-data/{tableKey}?page&pageSize`.
+- **Otros:** `GET /api/load-configuration/diagnostics`; `POST /api/distribution/public` (staging → public).
+- **Diseño UI (contenido desde BD):** `GET /api/diseno/paginas`; `GET /api/diseno/pagina/{clavePagina}?locale=es&includeGlobal=true` — `[AllowAnonymous]`; ver `.cursor/rules/api-core-endpoints-contract.mdc` 5.8 (catálogo de `clavePagina` + `slotKey`). Los layouts principales (`dashboard`, `cargas`, `diagnostico_carga`, `historial`, `notificaciones`, `perfil`) y la navbar (`global`) consumen copy vía `useDisenoPagina` / `pickDisenoTexto`; el texto visible debe mantenerse en BD (admin CRUD), no solo en el repo.
+
+## Autenticadas (resumen)
+
+- **Cuenta / RBAC (prefijo `/api/login/`):** crear rol/usuario, promover usuario — ver `AccountController` (roles `SuperAdmin` / `Administrador` según acción).
+- **Visibilidad:** `POST/GET /api/access-control/visibility...`, `GET /api/access-control/my-visibility`.
+- **Dominio:** `POST /api/normalization/transactions`; `POST /api/files/process-sap1`; `POST /api/SapData/process-inbox`; `GET /api/reports/operations?from&to`.
+- **Sistema (solo SuperAdmin):** CRUD `/api/system-configuration/roles` y `/parametros`.
+- **Notificaciones de sistema:** `GET/POST/PUT/DELETE /api/notifications`, `GET /api/notifications/catalog`, `GET /api/notifications/captured` (JWT) — pantalla `/notifications`; ver `.cursor/rules/api-core-endpoints-contract.mdc` 5.7.2.
+- **Hechos material / conciliación / reprocesados (admin):** **`GET /api/admin/hechos-material/catalogo-tipos`** (`tipoKey`, flags, **`plantillasOperativas`** para recálculos). Rutas típicas: `GET|PATCH /api/admin/hechos-material/{tipoHecho}`, `GET .../{id}`, `GET .../{tipoHecho}/distinct-cargas-periodo` (solo `balance-mb5l`), `POST .../{tipoHecho}/complemento`, **`POST .../balance-mb5l/complemento-por-periodo`** (batch MB52→MB5L, cuenta obligatoria), **`POST .../balance-mb5l/recalcular-conciliacion`** (`CONCILIA_STOCKVSBALANCE`), **`POST .../trazabilidad-mb5t-z0360/recalcular-por-periodo`** (`RESUMEN_TRAZABILIDAD`), **`POST .../fifo-capas/recalcular-por-periodo`** y **`POST .../fifo-capas/recalcular-fecha-corte`** (`RESUMEN_CAPAFIFO`). Contrato **5.10** y subapartados recién añadidos en `api-core-endpoints-contract.mdc`.
+
+## Informe conciliación (`GET /api/reports/conciliacion`)
+
+- **Informe (listado):** `GET /api/reports/conciliacion?periodo=yyyyMM&page&pageSize`. **Detalle MB5L por código SAP:** `GET /api/admin/hechos-material/balance-mb5l/{codsap}` con `Accept: text/plain` (JWT). Ver contrato **5.4.2** y **5.10**.
+- **No usar** en esta URL `periodoQ` ni `periodoContable` (eran confusos u obsoletos para conciliación; el API solo documenta `periodo`).
+- **Respuesta:** cada fila incluye el campo JSON **`periodo`** (mismo significado contable cuando viene informado en el hecho/vista).
+- **Tabla en UI:** no mostrar columnas de **IDs técnicos** (GUID, `materialId`, `cleanFileLoadId`, etc.); ver **5.4.1** y **5.4.3** en `api-core-endpoints-contract.mdc`.
+- **Botón Conciliar (admin):** `GET /api/admin/hechos-material/catalogo-tipos` → `POST /api/admin/hechos-material/balance-mb5l/complemento-por-periodo` con el mismo **`periodo`** yyyyMM; JWT obligatorio. Contrato **5.4.3** y **5.10**.
+- **Recalcular solo diferencias conciliación (sin complementar MB5L):** `POST /api/admin/hechos-material/balance-mb5l/recalcular-conciliacion` body `{ periodo }`; luego refrescar informe conciliación.
+- **Recalcular trazabilidad / FIFO:** usar `plantillasOperativas` del catálogo o rutas fijas documentadas en **5.10** de `api-core-endpoints-contract.mdc` (`trazabilidad-mb5t-z0360`, `fifo-capas`); no usar `balance-mb5l` para esos procesos.
+- **Detalle de contrato y checklist frontend:** apartados **5.4.2** y **5.4.3** en `api-core-endpoints-contract.mdc`.
+- **Demo:** `GET /WeatherForecast` (sin prefijo `api/`).
+
+## Operación
+
+- Watchdog puede cortar requests largos; `/api/data-load` suele estar excluido en Development — revisar `RequestWatchdog` en `appsettings`.
+- Cliente HTTP centralizado, DTOs tipados, **mappers** a dominio antes de la UI, manejo global de 401/403/500 (ver `.cursorrules` del repo).

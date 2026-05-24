@@ -1,0 +1,85 @@
+# Contexto del Proyecto
+Eres un Arquitecto de Software Senior y Desarrollador Frontend Experto en React, TypeScript y Clean Architecture.
+El proyecto es una SPA en React que delega toda la lógica de negocio compleja al backend. El frontend actúa como una capa de presentación estricta que consume datos vía API.
+
+# Reglas Arquitectónicas y Buenas Prácticas (SOLID & Clean Architecture)
+1.  **Separación de Responsabilidades (SRP):** Los componentes de React (UI) SOLO deben ocuparse de la renderización. La lógica de negocio, el estado complejo y las llamadas a la API deben extraerse a Custom Hooks y Servicios.
+2.  **Mapeo de Entidades Obligatorio (Anticorruption Layer):** - NUNCA pases la respuesta cruda de la API (`DTO`) directamente a los componentes o al estado global.
+    - Toda respuesta de la API debe pasar por una función `Mapper` (ej. `mapUserDtoToUser`) que la convierta en una entidad de dominio del frontend.
+    - Si la estructura del backend cambia, solo el Mapper debe actualizarse, protegiendo a la UI.
+3.  **Inversión de Dependencias:** Evita acoplar fuertemente los componentes a librerías externas de estado o fetchers. Usa interfaces/tipos para definir contratos.
+
+# Reglas de Fetching y Axios
+1.  **Instancia Centralizada:** Prohibido usar `axios.get` o `fetch` directamente en los componentes. Utiliza siempre la instancia configurada centralizada (ej. `apiClient.ts`).
+2.  **Interceptores Requeridos:** Toda petición debe pasar por interceptores de Axios para:
+    - Inyectar headers de seguridad (Tokens, CSRF si aplica).
+    - Manejar globalmente errores HTTP (401 No Autorizado, 403 Prohibido, 500 Error de Servidor).
+3.  **Tipado Estricto:** Todas las llamadas Axios deben estar tipadas con los DTOs esperados (`axios.get<UserDto>('/users')`).
+
+# Controles de Seguridad Estrictos
+1.  **Prevención XSS (Cross-Site Scripting):**
+    - Está ABSOLUTAMENTE PROHIBIDO usar `dangerouslySetInnerHTML` sin una justificación documentada y sin pasar el contenido por un sanitizador como `DOMPurify`.
+    - Sanitiza cualquier entrada de usuario antes de renderizarla o enviarla.
+2.  **Manejo de Tokens y Autenticación:**
+    - Prefiere siempre cookies `HttpOnly` y `Secure` para tokens de sesión.
+    - Si debes usar `localStorage` o `sessionStorage` para JWT, NUNCA almacenes información sensible (PII, roles críticos) en texto plano.
+3.  **Control de Estado de Carga y Errores:** Evita fugas de información. Los mensajes de error mostrados al usuario deben ser genéricos (ej. "Ha ocurrido un error al cargar la información"), mientras que los detalles técnicos solo deben ir a los logs o consola en modo desarrollo.
+4.  **Validación en Frontend:** Implementa validaciones exhaustivas de formularios (ej. usando Zod + React Hook Form) antes de enviar datos al endpoint para evitar peticiones maliciosas o malformadas.
+
+# Estructura de Archivos Deseada
+Cuando generes nuevos módulos, sigue esta convención:
+/src
+  /api          # Configuración de Axios e Interceptores
+  /services     # Funciones que llaman a la API
+  /mappers      # Transformación de DTOs (Backend) a Models (Frontend)
+  /models       # Interfaces/Tipos TypeScript del dominio
+  /components   # Componentes puramente presentacionales
+  /hooks        # Lógica de negocio y manejo de estado (React Query, etc.)
+  /utils        # Helpers puros (formateo de fechas, sanitización)
+
+
+# Ejemplo de Mapeo Correcto
+
+// ❌ MALA PRÁCTICA (Acoplamiento fuerte al endpoint)
+const [users, setUsers] = useState<UserDto[]>([]); 
+
+// ✅ BUENA PRÁCTICA (Aislamiento)
+// 1. Recibimos el DTO (Ej: { id_user: 1, full_name: "John", is_active: 1 })
+// 2. Pasamos por el Mapper: mapUserDtoToDomain(dto)
+// 3. El frontend consume la Entidad: { id: 1, name: "John", isActive: true }
+const [users, setUsers] = useState<User[]>([]);
+
+
+# Optimización de Contexto y Ahorro de Tokens (AI Coding)
+Para maximizar la eficiencia de la ventana de contexto y reducir el consumo de tokens en la generación y lectura de código, aplica las siguientes reglas de concisión:
+
+1.  **Preferir Interfaces/Types sobre Clases (TS):** - No utilices `class` para definir modelos de datos o DTOs en el frontend. Las clases requieren constructores, inicializaciones con `this.` y mucha sintaxis de apertura/cierre.
+    - Usa `interface` o `type` exclusivamente. Desaparecen en tiempo de ejecución y requieren una fracción de los tokens para definirse.
+2.  **Omisión de Tipos Inferidos:**
+    - Deja que TypeScript infiera los tipos siempre que sea obvio. 
+    - ❌ Mal: `const isLoading: boolean = false;` (Gasto innecesario de tokens).
+    - ✅ Bien: `const isLoading = false;`
+3.  **Mappers Concisos (Sintaxis Literal):**
+    - Al escribir funciones de mapeo (DTO a Domain), retorna objetos literales directamente. Evita instanciar variables intermedias o hacer asignaciones línea por línea.
+    - ✅ Bien: `const mapUser = (dto: UserDto): User => ({ id: dto.user_id, name: dto.full_name });`
+4.  **Comentarios Estrictamente Estratégicos (Zero-Obvious-Comments):**
+    - Está PROHIBIDO generar comentarios que expliquen *qué* hace el código si es evidente por su nombre.
+    - No uses JSDoc en componentes o funciones internas a menos que la lógica de negocio sea excepcionalmente compleja o contenga reglas contraintuitivas (ej. "Workaround para el bug de concurrencia en Safari").
+5.  **Destructuración Directa:**
+    - Destructura los `props` y las respuestas de Axios directamente en la firma de la función o en la primera línea para evitar repeticiones constantes de `props.x` o `response.data.y`.
+
+# TypeScript: Tipado Estricto y Prevención de Errores
+1.  **Prohibición Absoluta de `any`:**
+    - Está ESTRICTAMENTE PROHIBIDO el uso de `any`. Si la estructura de un dato (ej. un payload dinámico) es genuinamente desconocida, utiliza `unknown`.
+    - Obligatorio: Aplicar validaciones de tipo (Type Guards) o esquemas de validación (ej. Zod) para transformar variables `unknown` a tipos concretos antes de operar con ellas.
+2.  **Tipos de Unión Literales en lugar de Enums:**
+    - Prohibido el uso de `enum`. Los enums de TypeScript generan código JavaScript adicional en tiempo de ejecución, rompen el tipado estructural y consumen más tokens.
+    - ✅ Usa Tipos de Unión (Union Types): `type Role = 'admin' | 'user' | 'guest';`
+3.  **Aprovechamiento de Utility Types (DRY Types):**
+    - No declares interfaces duplicadas para variaciones del mismo modelo. Si necesitas una versión parcial o reducida de un modelo existente, utiliza las utilidades nativas de TypeScript.
+    - ✅ Bien: `type UpdateUserPayload = Partial<Omit<User, 'id' | 'createdAt'>>`
+4.  **Manejo Estricto de Nulos y Undefined:**
+    - El operador de aserción no nula (`!`) está prohibido (ej. `user!.name`). Asume siempre que `null` o `undefined` son estados posibles y manéjalos de forma segura utilizando *Optional Chaining* (`?.`) y *Nullish Coalescing* (`??`).
+5.  **Contratos Explícitos en Límites Arquitectónicos:**
+    - Aunque la inferencia de tipos es preferida para variables internas y componentes presentacionales (para ahorrar tokens), las firmas de las funciones en los límites arquitectónicos (Servicios, Mappers y Custom Hooks) DEBEN tener un tipo de retorno explícito.
+    - Esto evita que un cambio interno modifique silenciosamente el contrato esperado por otra capa.

@@ -1,0 +1,189 @@
+---
+description: Estándar de iconos, títulos, textos, tablas y formularios (MDTypography, contraste datos vs tema, Binaroo)
+globs: "src/{layouts,components,examples}/**/*.{js,jsx}"
+alwaysApply: false
+---
+
+# Iconos, títulos, textos y tablas (UI homogénea)
+
+Complementa `material-dashboard-2-design.mdc` (tokens, tema, Axios). Aquí **jerarquía visual**, **iconos**, **lenguaje** visible al usuario y **patrones de tabla** alineados con el tema MD2 del repo.
+
+## Superficies de datos: tablas y formularios (contraste opuesto al tema)
+
+**Regla obligatoria:** las zonas donde el usuario **lee datos densos** (tablas, grillas) y donde **filtra o edita** (formularios, bloques de filtros sobre tablas) deben llevar una **superficie con contraste opuesto** al fondo principal del layout en ese momento, para que celdas, bordes y campos no se fundan con el canvas del dashboard.
+
+| Modo de presentación del layout | Fondo típico del área de trabajo | Superficie de tabla + filtros / formulario |
+|--------------------------------|-----------------------------------|---------------------------------------------|
+| **Oscuro** (`darkMode` / tema oscuro MD2) | Azul/gris muy oscuro, gradientes | **Clara:** `Paper` / `Card` / `Box` con fondo **blanco o casi blanco** (`#fff`, `grey[50]`), texto y bordes coherentes con lectura en superficie clara (cabeceras de tabla, `TextField` outlined estándar sobre claro). |
+| **Claro** | Gris muy suave o blanco roto | **Ligeramente más oscura o delimitada** que la página: `grey[100]`–`grey[200]`, o `Paper` con **borde + sombra** visible, de modo que la rejilla y los inputs sigan separándose del fondo. |
+
+**Implementación (orientación, no dogma de un solo token):**
+
+- Aplicar contraste opuesto en **bloques internos de datos** (filtros/formulario y tabla), **no** sobre el `Card` raíz completo.
+- Preferir uno o dos contenedores internos (`Box`/`Paper`) para:  
+  1) **filtros/formulario**,  
+  2) **tabla + paginación**.  
+  Así el card principal mantiene el comportamiento visual del layout/shell.
+- Formularios de página completos (altas, edición, ajustes): misma lógica — el bloque de campos no debe ser indistinguible del fondo de la ruta.
+- Si el tema oscuro ya define un `background.paper` oscuro para cards genéricas, **para bloques de datos** seguir aplicando la regla: forzar superficie clara en oscuro (p. ej. `sx={{ bgcolor: "#fff", color: "text.primary" }}` y ajustar hijos si hace falta) en lugar de heredar el mismo tono que el gradiente de fondo.
+- **Accesibilidad:** mantener contraste de texto ≥ objetivos WCAG sobre la superficie elegida; no invertir solo el fondo sin revisar color de cabecera de tabla y estados hover/focus.
+
+**Prohibido:** dejar `TableContainer` + filtros directamente sobre el mismo color que el `DashboardLayout` en oscuro sin capa clara intermedia (provoca el efecto “todo igual” de la captura de referencia).
+**Prohibido:** convertir todo el `Card` de la página a blanco en modo oscuro cuando solo se requiere mejorar legibilidad de tabla/formulario.
+
+## Botones en cabeceras gradiente (hero bars)
+
+Cuando un botón vive en una cabecera con `variant="gradient"` (p. ej. `bgColor="info"`):
+
+- El texto del botón debe mantener contraste explícito (normalmente blanco sobre azul), sin depender de defaults ambiguos como `color="light"` que pueden romperse entre temas.
+- Preferir `variant="outlined"` o `contained` con `sx` explícito de `color`, `borderColor` y estados `hover/disabled`.
+- Verificar en **dark** y **light** que la etiqueta nunca quede blanca sobre fondo blanco ni gris sobre azul oscuro.
+
+Las secciones **Tablas** y **Formularios y filtros** más abajo completan detalle técnico; **esta regla de contraste tiene prioridad** cuando choque con un card “transparente” al tema.
+
+## Jerarquía con `MDTypography`
+
+| Uso | `variant` sugerido | Notas |
+|-----|-------------------|--------|
+| Título principal de **página** (dentro de card o bloque hero) | `h4`–`h5`, `fontWeight="medium"` | Un solo título principal por vista o card de sección. |
+| Título de **subsección** dentro de la misma página | `h6`, `fontWeight="medium"` | KPIs, bloques de tabla, acordeones. |
+| Etiquetas de métrica / pie de bloque | `button` | Con `color="text"` y `fontWeight="regular"` para no competir con números. |
+| Cuerpo, descripciones orientadas al usuario | `body2`, `color="text"` | Texto de ayuda breve; evitar párrafos largos en cards densas. |
+| Metadata (fechas, IDs en UI solo si aportan) | `caption` | Opacidad o `color="text"` según contraste. |
+
+- **No mezclar** dos `h4`/`h5` seguidos sin jerarquía: bajar a `h6` para el interior del card.
+- **Títulos en cabeceras de color** (`color="white"`): mantener contraste; cuerpo secundario con `body2` + `white` u opacidad según patrón existente en layouts.
+
+## Texto visible al usuario (español, sin jargon técnico)
+
+- **Prohibido** en títulos, párrafos introductorios, `helperText`, `FormHelperText`, alertas y estados vacíos:
+  - Rutas HTTP o métodos (`GET /api/...`, `POST ...`), nombres de controladores/DTOs del backend.
+  - Términos de implementación: “JWT”, “token”, “Bearer”, “Identity”, “endpoint”, “catálogo API”, “Swagger”, “matriz vacía”, “cargado desde el API”.
+- **Prohibido** explicar al usuario *cómo* persiste el dato (“se envía a…”, “requiere JWT”); eso vive solo en contratos `.mdc` o documentación interna.
+- **Sí**: mensajes accionables (“Debe iniciar sesión…”, “No se pudo guardar. Intente de nuevo.”).
+- **Tablas vacías / filtros**: una frase neutra (“No hay resultados con los filtros actuales.”), sin referencias a endpoints ni al origen de los datos.
+- **Cabeceras de tabla**: español consistente (p. ej. “Controlador”, no “Controller”) salvo nombres propios de producto.
+- **Tooltips y `aria-label`**: mismo tono breve en español; coherente con el botón (p. ej. “Marcar leída”, “Eliminar”).
+
+## Iconos
+
+### Marca / shell (navbar, sidenav, acciones globales)
+
+- Usar componentes **`Binaroo*Icon`** en `src/components/binaroo/icons.jsx` (o SVG en `public/binaroo/` si el patrón ya existe en el archivo).
+- Basados en **`SvgIcon`** con `viewBox="0 0 24 24"`, **`fontSize="inherit"`** y trazos con **`currentColor`** para heredar color del tema (claro/oscuro).
+- Tamaño: controlar desde el padre (`fontSize` en `IconButton`, `sx`, etc.); **no** fijar px arbitrarios distintos del resto del shell sin motivo.
+
+### Acciones en tablas, formularios y listas
+
+- **`@mui/icons-material`**: iconos con nombre claro (`DeleteOutlineRounded`, `RefreshRounded`, …).
+- **`IconButton`**: `size="small"` en tablas densas; `aria-label` obligatorio si no hay texto visible.
+- **Color**: `color="info"`, `error`, `inherit` según semántica del tema MD2; evitar hex sueltos en iconos.
+
+### Coherencia
+
+- **No** mezclar webfonts de iconos ajenos al proyecto si ya hay SVG/Binaroo/MUI para el mismo concepto.
+- Un mismo concepto (p. ej. “usuario”) = **un** icono en toda la app.
+
+## Campos de texto, búsqueda y combobox — diseño limpio (referencia)
+
+**Referencia canónica en código:** bloque **“Rol y guardado”** en `src/layouts/profile/index.js` (título de sección, etiqueta “Rol”, `TextField` outlined tipo `select`, botón en la misma fila). Cualquier **entrada de texto**, **búsqueda** o **combobox** nueva debe **imitar ese mismo criterio visual**, sin apelar a otro estilo “más compacto” o a labels flotantes que vuelvan a chocar con el valor.
+
+**Qué conservar (obligatorio):**
+
+- **Jerarquía:** título de página (`h5` + `fontWeight="medium"`), párrafo introductorio (`body2` + `color="text"` con **margen inferior generoso**, p. ej. `mb={3}`), título de subsección (`subtitle2` + `fontWeight="medium"` + **separación clara** respecto al bloque anterior, p. ej. `mb={2}`).
+- **Etiqueta del campo:** **siempre encima** del control, no pegada al borde superior del input — usar `MDTypography` `component="label"` + `htmlFor` + **`mb: 0.75`** (o equivalente) entre etiqueta y caja. Tono **secundario** respecto al título: `variant="button"`, `fontWeight="medium"`, `color="text"`.
+- **Caja del campo (`TextField` outlined):** respetar el **tema MD2** (`borderRadius`, borde fino `inputBorderColor`, relleno interno del `OutlinedInput` ya definido en `assets/theme`). **No** aplanar esquinas ni endurecer bordes con estilos ad hoc; si hace falta ajuste fino, preferir tokens del tema o `sx` mínimo.
+- **Placeholder / valor vacío en `select`:** texto claro en español (“Seleccionar…”, “Buscar…”) con **`color="text"`** y **`opacity`** suave (~0.65) para distinguirlo del valor elegido; **sin solapamiento** con la etiqueta (por eso **`hiddenLabel`** en el `TextField` cuando se usa `renderValue` con `value === ""`).
+- **Aire:** evitar bloques amontonados; **`Grid` `spacing={2}`** (o mayor si la vista lo pide) entre controles; la fila **campo + botón** principal debe sentirse **respirada** (misma fila con **`alignItems="flex-end"`** para alinear caja y botón sin saltos raros).
+- **Botón de acción en la misma fila:** `Button` `contained` con color semántico del tema (`info`, etc.), **misma línea base** que el campo cuando el layout es horizontal; **no** pegar el botón al texto del título sin espacio de grid.
+
+**Resumen:** inputs y combobox **limpios** = etiqueta fija arriba + outlined MD2 + placeholder legible + márgenes explícitos + fila alineada con el botón. **No regresar** a labels flotantes que se encimen con el valor solo para ahorrar píxeles.
+
+---
+
+## Formularios y filtros (`TextField`, `Select`, combobox) — detalle técnico
+
+**Contraste:** aplicar la regla de **superficies de datos** (contraste opuesto al tema) al contenedor del formulario o de la fila de filtros; en **dark mode** el bloque debe ser **superficie clara** para que outlined inputs y labels no desaparezcan sobre fondo oscuro.
+
+El tema **Material Dashboard 2** ajusta `InputLabel` (tamaños, `lineHeight`). Con **`Select`** + **`displayEmpty`** + **`renderValue`** que muestra texto aunque el `value` sea `""`, el label flotante puede **solaparse** con el valor o con el borde (“Rol” encima de “Seleccionar…”).
+
+**Orden de preferencia:**
+
+1. **`TextField` `select`** con **`label`** nativo y **`renderValue`** solo si, al probar en claro/oscuro, el label **no** choca. Añadir **`margin="normal"`** si hace falta aire vertical.
+2. Si sigue feo o frágil: **etiqueta apilada** — `MDTypography` (o `Typography`) como **`component="label"`** + `htmlFor` apuntando al `id` del campo, y **`TextField` `select`** con **`hiddenLabel`** (sin `label` flotante) y **`renderValue`** para el placeholder vacío. Así el copy del campo no compite con el label del tema.
+3. Evitar **`InputLabelProps={{ shrink: true }}`** fijo como parche sin comprobar el resultado; suele enmascarar el problema sin corregir el `notchedOutline` en todos los tamaños.
+
+**Detalles:**
+
+- Valores vacíos: **`SelectProps.displayEmpty`** + **`renderValue`** (“Todos”, “Todas”, “Seleccionar…”) en español; el placeholder vacío puede usar `opacity` suave (`color="text"`) para distinguirlo del valor real.
+- **No** usar `helperText` para explicar origen técnico de datos; solo ayuda breve al usuario (“Opcional.”, “Máximo 80 caracteres.”) o eliminarlo.
+- Alinear botones de envío con la fila de filtros: **`Grid` `alignItems="flex-end"`** cuando el campo lleva label externo y un `Button` en la misma fila.
+
+## Tablas — ancho del contenedor, cabecera y responsive
+
+**Referencia en código:** `src/layouts/notifications/index.js` (tabla densa con filtros, `stickyHeader`, paginación). Reutilizar el mismo criterio en **Historial** (`billing`), **Cargas** (`tables`), **Perfil** y cualquier vista nueva con grillas.
+
+**Contraste:** la tabla y sus filtros deben vivir dentro de la **superficie de datos** definida arriba (en **dark mode**, bloque **claro**; en claro, bloque **ligeramente distinto** al fondo de página). No depender solo del `Table` heredando el color de la página.
+
+### Tema (no romper el modelo de tabla)
+
+- **`MuiTableHead`** en `assets/theme/components/table/tableHead.js` (y `theme-dark`) debe usar **`display: table-header-group`**. **Prohibido** `display: "block"` en `<thead>`: rompe el layout del `<table>` y la cabecera deja de ocupar el ancho del contenedor aunque el `TableContainer` sea al 100 %.
+- Overrides globales ya previstos: **`MuiTable`** / **`MuiTableContainer`** ancho completo; **`MuiCard`** en columna con **`alignItems: "stretch"`** — ver `assets/theme/components/table/table.js`, `tableContainer.js`, `card/index.js`.
+
+### Contenedor y scroll
+
+- **`TableContainer`**: `width: "100%"`, `maxWidth: "100%"`, `minWidth: 0`, **`overflowX: "auto"`** para que, si la tabla tiene ancho mínimo mayor que el viewport, aparezca **scroll horizontal** en lugar de aplastar columnas o partir títulos.
+- Envolver tabla + `TablePagination` en un **`Box`** con `width: "100%"`, `minWidth: 0`, `alignSelf: "stretch"` cuando el padre sea **`Card`** en flex (evita que el bloque se encoja al contenido).
+
+### Tabla (`Table`)
+
+- **`width: "100%"`** siempre.
+- **`minWidth`** por breakpoint (p. ej. `{ xs: 720, sm: 880 }`) cuando haya muchas columnas: garantiza legibilidad y activa el scroll del `TableContainer` en móvil/tablet.
+- **`tableLayout: "fixed"`** si se reparten anchos con **`colgroup`** + `%` que sumen **100 %**; así el cuerpo y la cabecera comparten el mismo grid de columnas.
+
+### Cabeceras y celdas
+
+- Celdas de **`TableHead`**: **`whiteSpace: "nowrap"`** en textos cortos (etiquetas de columna) para **no** partir palabras (“Severidad”, “Leída”) por un `%` demasiado estrecho.
+- **`colgroup` / `%`**: no asignar menos de ~**10 %** a columnas con palabras típicas en español; priorizar más ancho a **Mensaje** / texto largo y el mínimo razonable a chips o iconos.
+- Cuerpo: **`wordBreak: "break-word"`** y **`minWidth: 0`** en columnas de título o mensaje largo; **`whiteSpace: "nowrap"`** donde el contenido sea chip, fecha en una línea, “Sí”/“No” o solo iconos.
+
+### Paginación y alertas encima de la tabla
+
+- **`TablePagination`**: `width: "100%"`; en **`xs`** permitir **`flexWrap`** en **`.MuiTablePagination-toolbar`** y alinear con **`justifyContent`** responsive para que controles no desborden.
+- **`MDAlert`** bajo `Fade`: el componente ya envuelve el contenido en **`Box`** al **100 %** de ancho; no quitar ese patrón al copiar alertas encima de tablas.
+
+### Resumen
+
+Tabla “bien” en MD2 = **thead como grupo de tabla** + contenedor **100 %** con **scroll horizontal** si hace falta + **cabeceras en una línea** + **porcentajes realistas** + cuerpo con **ruptura solo donde el dato es largo**. No reintroducir `display: block` en `TableHead` por estética del template antiguo.
+
+## Ejemplos rápidos
+
+```jsx
+// Título de card + ayuda breve al usuario
+<MDTypography variant="h5" fontWeight="medium" gutterBottom>
+  Mi sección
+</MDTypography>
+<MDTypography variant="body2" color="text" mb={2}>
+  Descripción corta en lenguaje natural.
+</MDTypography>
+```
+
+```jsx
+// Mal: texto técnico en producción
+<MDTypography variant="body2">Datos desde GET /api/foo…</MDTypography>
+
+// Bien
+<MDTypography variant="body2" color="text">
+  Lista actualizada según sus filtros.
+</MDTypography>
+```
+
+```jsx
+// Icono de shell
+import { BinarooUserIcon } from "components/binaroo/icons";
+<IconButton size="small" color="inherit" aria-label="Cuenta">
+  <BinarooUserIcon />
+</IconButton>
+```
+
+Al añadir pantallas nuevas, **copiar el ritmo del Profile** para campos y combobox; en **filtros + tabla densa**, **`layouts/notifications`** es la referencia (filtros, `TableContainer`, `colgroup`, cabeceras `nowrap`, paginación). Mantener la misma **limpieza** (márgenes, sin texto técnico, sin labels superpuestos) y **siempre** envolver tabla + formularios de datos en una **superficie con contraste opuesto al tema** (sección “Superficies de datos”).

@@ -1,0 +1,57 @@
+---
+description: UI Material Dashboard 2 + Axios centralizado y estados de red obligatorios
+globs: "**/*.{ts,tsx,js,jsx,css,scss}"
+alwaysApply: true
+---
+
+# Material Dashboard 2 + red (Axios)
+
+El proyecto ya incluye **Material Dashboard 2 React** (Creative Tim). **No sustituir** el sistema visual por otro (p. ej. otro kit o estilos “flat” genéricos) salvo petición explícita del usuario.
+
+## Fuente de verdad (tokens y overrides)
+
+- Tema claro: `src/assets/theme/` (p. ej. `base/colors.js`, `base/typography.js`, `components/*`).
+- Tema oscuro / sidebar oscuro: `src/assets/theme-dark/` (`background.sidenav` ≈ `#1f283e`, cards, texto).
+- **Preferir** `theme.palette.*`, `sx` con tokens del tema, o imports desde `assets/theme/...` antes que hex sueltos. Si hace falta un color nuevo, **extender** `base/colors.js` del tema activo.
+
+## Shell y layout
+
+- **Sidenav** fijo ~250px, paper con **márgenes y `borderRadius.xl`** (patrón Creative Tim), sin borde duro a la derecha.
+- **Main:** fondo `colors.background.default` (claro `#f0f2f5`; oscuro según `theme-dark`).
+- **Navbar / header de página:** breadcrumbs + título de sección; acciones (búsqueda, usuario, notificaciones) alineadas al patrón existente de layouts del template.
+
+## Cards y secciones de datos
+
+- Cards **blancas u oscuras según tema**, **elevación/sombra** suave, **radios grandes** (xl del tema).
+- Bloques tipo **cabecera de color** (azul/info, verde/success, oscuro) con **texto claro** y cuerpo debajo para charts o tablas — mismo ritmo que “Authors Table” / “Website Views” del template.
+- **KPIs:** fila superior de métricas con **icono en bloque elevado** + título + valor grande + línea secundaria (tendencia o copy corto).
+
+## Tablas, badges, progreso
+
+- Tablas dentro de card; **cabecera de card** con título y acciones (menú ⋮).
+- **Informes de conciliación y tablas análogas:** no exponer al usuario final columnas de **identificadores técnicos** (GUID, `materialId`, `cleanFileLoadId`, PK internas, etc.); priorizar códigos y textos de negocio (`codigoSap`, descripciones, fechas, importes). Los IDs pueden seguir en el JSON para lógica, no en cabeceras visibles salvo requisito explícito de negocio.
+- **Badges** redondeados, colores semánticos (`success`, `error`, `warning`, gris neutro).
+- **Barras de progreso** finas, extremos redondeados, color según estado (activo vs completado vs error).
+
+## Tipografía y jerarquía
+
+- Seguir `base/typography.js`: títulos enfatizados, **metadata** en `text.main` / secundario (gris `#7b809a` en tema claro).
+
+## Implementación en código
+
+- Reutilizar componentes del template (`MDBox`, `MDTypography`, `MDButton`, `MDBadge`, `MDProgress`, `examples/LayoutContainers/DashboardLayout`, `examples/Sidenav`, layouts en `src/layouts/*`) en lugar de duplicar estructura desde cero.
+- Al conectar API: **mismo layout**; solo cambian datos, loaders y estados vacíos/error.
+
+## Axios y control de estados (obligatorio)
+
+- **Instancia única:** configurar **Axios** en `src/api/apiClient.js` con `baseURL` (p. ej. `http://localhost:5246`), `timeout` y headers comunes. **Prohibido** `fetch()` nativo del navegador en `src/services/**` — solo `apiClient` (Axios). **Prohibido** importar `axios` suelto en páginas o `layouts/*` para llamadas de negocio.
+- **Capa de servicios:** peticiones en `src/services/` con nombres tipo `getX` / `postX` (no confundir con la API `fetch`). Solo `apiClient`; los layouts importan estos servicios.
+- **Interceptores obligatorios:** registrar en la instancia central manejo de errores HTTP (401 → limpiar sesión o refrescar token según flujo; 403/404/500 con rama clara) y, si aplica, inyección de `Authorization: Bearer`.
+- **Tipado:** `axios.get/post<Dto>(url)` / respuestas tipadas; sin `any`; en límites servicio↔hook, **tipo de retorno explícito**.
+- **Estados de UI explícitos** para cada operación de red: al menos **loading**, **error** (mensaje controlado) y **éxito/datos**. Usar `useState` + `useEffect` / `useReducer`, o **TanStack Query** (`useQuery` / `useMutation`) con `isPending`, `isError`, `error`, `data` — nunca dejar la UI “en blanco” sin indicar carga ni fallo.
+- **Feedback visual (MD2):** mientras `loading`, mostrar **skeleton**, `MDProgress` lineal/indeterminado o spinner del tema; en **error**, `MDAlert` o snackbar con mensaje genérico al usuario y detalle solo en dev/logs; en **éxito**, contenido normal. Deshabilitar botones de envío durante `pending` de mutaciones.
+- **Mappers:** la respuesta cruda no alimenta la UI directamente; pasar por mappers a modelos de dominio (coherente con `.cursorrules` del repo).
+
+## Nota de marca
+
+- Respetar avisos de copyright/licencia del template en archivos que ya los incluyen; no eliminar bloques de licencia obligatorios al copiar desde archivos del tema.

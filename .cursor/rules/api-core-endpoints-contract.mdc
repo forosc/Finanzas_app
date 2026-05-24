@@ -1,0 +1,111 @@
+﻿# api-core-endpoints-contract (Finanzas)
+
+## Alcance
+
+Este archivo aplica solo al proyecto **Finanzas**.
+Frontend oficial: `E:\repo\finanzas_app`
+Backend oficial: `E:\repo\Finanzas`
+
+Base API: `/api`
+Formato: `application/json`
+
+## Endpoints disponibles
+
+### 1) Orquestador
+
+- Metodo: `POST`
+- Ruta: `/api/orquestador`
+- Body:
+  - `tipo` (int, requerido)
+  - `periodo` (int, requerido, formato `YYYYMM`)
+- Response 200:
+  - `tipo` (int)
+  - `nombreTransaccion` (string)
+  - `resultado` (object)
+
+### 2) ConsultasBase - sapresumen
+
+- Metodo: `GET`
+- Ruta: `/api/consultasBase/sapresumen`
+- Query params:
+  - `idconcepto` (int, opcional)
+  - `ciclo` (int, opcional)
+  - `clasif1` (string, opcional)
+  - `clasedocumento` (string, opcional)
+  - `cuenta` (long, opcional)
+  - `periodoInicio` (int, opcional, `YYYYMM`)
+  - `periodoFin` (int, opcional, `YYYYMM`)
+  - `page` (int, opcional, default 1, 200 filas por hoja)
+- Response 200:
+  - `items` (array de `Sapresuman`)
+  - `page` (int)
+  - `pageSize` (int = 200)
+  - `totalCount` (long)
+  - `totalPages` (int)
+
+### 3) ConsultasBase - altassuspenciones
+
+- Metodo: `GET`
+- Ruta: `/api/consultasBase/altassuspenciones`
+- Query params:
+  - `contratos` (string CSV de numeros, opcional)
+  - `tiposervicio` (string, opcional)
+  - `ciclo` (int, opcional)
+  - `plancomercial` (string, opcional)
+  - `periodoInicio` (int, opcional, `YYYYMM`)
+  - `periodoFin` (int, opcional, `YYYYMM`)
+  - `page` (int, opcional, default 1, 200 filas por hoja)
+- Response 200:
+  - `items` (array de `Altassuspencione`)
+  - `page` (int)
+  - `pageSize` (int = 200)
+  - `totalCount` (long)
+  - `totalPages` (int)
+
+### 4) ConsultasBase - altassuspenciones_base
+
+- Metodo: `GET`
+- Ruta: `/api/consultasBase/altassuspenciones-base`
+- Query params:
+  - `contratos` (string CSV de numeros, opcional)
+  - `idproducto` (long, opcional)
+  - `tiposervicio` (string, opcional)
+  - `ciclo` (int, opcional)
+  - `plancomercial` (string, opcional)
+  - `velocidad` (string, opcional)
+  - `periodoInicio` (int, opcional, `YYYYMM`)
+  - `periodoFin` (int, opcional, `YYYYMM`)
+  - `page` (int, opcional, default 1, 200 filas por hoja)
+- Response 200:
+  - `items` (array de `AltassuspencionesBase`)
+  - `page` (int)
+  - `pageSize` (int = 200)
+  - `totalCount` (long)
+  - `totalPages` (int)
+
+### 5) ConsultasBase - vw_altassuspencionesmovil
+
+- Metodo: `GET`
+- Ruta: `/api/consultasBase/vw-altassuspencionesmovil`
+- Query params:
+  - `codClie` (long, opcional)
+  - `telefono` (string, opcional)
+  - `tipo` (string, opcional)
+  - `planes` (string, opcional)
+  - `ciclo` (int, opcional)
+  - `sncode` (int, opcional)
+  - `periodoInicio` (int, opcional, `YYYYMM`)
+  - `periodoFin` (int, opcional, `YYYYMM`)
+  - `page` (int, opcional, default 1, 200 filas por hoja)
+- Response 200:
+  - `items` (array de `VwAltassuspencionesmovil`)
+  - `page` (int)
+  - `pageSize` (int = 200)
+  - `totalCount` (long)
+  - `totalPages` (int)
+
+## Reglas de compatibilidad
+
+- Cualquier cambio de contrato backend que impacte UI debe actualizar este archivo y el contrato backend-frontend de Finanzas.
+- No consumir campos no documentados.
+- No eliminar/renombrar campos sin plan de migracion.
